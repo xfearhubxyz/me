@@ -1,343 +1,291 @@
-// Navigation Menu Toggle
-const hamburger = document.getElementById('hamburger');
-const navMenu = document.getElementById('nav-menu');
-
-hamburger.addEventListener('click', () => {
-    navMenu.classList.toggle('active');
-    hamburger.classList.toggle('active');
-});
-
-// Close menu when clicking on a link
-document.querySelectorAll('.nav-link').forEach(link => {
-    link.addEventListener('click', () => {
-        navMenu.classList.remove('active');
-        hamburger.classList.remove('active');
-    });
-});
-
-// Navbar scroll effect
-const navbar = document.getElementById('navbar');
-let lastScroll = 0;
-
-window.addEventListener('scroll', () => {
-    const currentScroll = window.pageYOffset;
+// Animate on Scroll
+document.addEventListener('DOMContentLoaded', () => {
+    // Add animation class to elements
+    const animateElements = document.querySelectorAll('[data-aos]');
     
-    if (currentScroll > 100) {
-        navbar.classList.add('scrolled');
-    } else {
-        navbar.classList.remove('scrolled');
-    }
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
     
-    lastScroll = currentScroll;
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('aos-animate');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, observerOptions);
+    
+    animateElements.forEach(el => observer.observe(el));
 });
 
-// Scroll to top button
-const scrollTopBtn = document.getElementById('scrollTop');
+// Download functionality
+const downloadButtons = document.querySelectorAll('.btn-download');
 
-window.addEventListener('scroll', () => {
-    if (window.pageYOffset > 300) {
-        scrollTopBtn.classList.add('visible');
-    } else {
-        scrollTopBtn.classList.remove('visible');
-    }
-});
-
-scrollTopBtn.addEventListener('click', () => {
-    window.scrollTo({
-        top: 0,
-        behavior: 'smooth'
-    });
-});
-
-// Smooth scroll for anchor links
-document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-    anchor.addEventListener('click', function (e) {
-        e.preventDefault();
-        const target = document.querySelector(this.getAttribute('href'));
-        if (target) {
-            const offsetTop = target.offsetTop - 70;
-            window.scrollTo({
-                top: offsetTop,
-                behavior: 'smooth'
-            });
+downloadButtons.forEach(button => {
+    button.addEventListener('click', async function() {
+        const url = this.getAttribute('data-url');
+        const toolName = this.getAttribute('data-name');
+        
+        // Check if URL is valid
+        if (!url || url === '#') {
+            showNotification(`${toolName} sẽ sớm có sẵn!`, 'warning');
+            return;
+        }
+        
+        // Prevent double click
+        if (this.classList.contains('downloading')) {
+            return;
+        }
+        
+        // Change button state
+        const originalHTML = this.innerHTML;
+        this.classList.add('downloading');
+        this.innerHTML = `
+            <i class="fas fa-spinner fa-spin"></i>
+            <span>Đang tải...</span>
+            <div class="download-progress"></div>
+        `;
+        
+        // Show downloading notification
+        showNotification(`Đang tải ${toolName}...`, 'info');
+        
+        try {
+            // Create a temporary link to trigger download
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${toolName}.zip`;
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            
+            // Simulate download delay
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            
+            // Trigger download
+            link.click();
+            document.body.removeChild(link);
+            
+            // Change to success state
+            this.classList.remove('downloading');
+            this.classList.add('success');
+            this.innerHTML = `
+                <i class="fas fa-check"></i>
+                <span>Đã tải xuống!</span>
+            `;
+            
+            showNotification(`${toolName} đã được tải xuống thành công!`, 'success');
+            
+            // Reset button after 3 seconds
+            setTimeout(() => {
+                this.classList.remove('success');
+                this.innerHTML = originalHTML;
+            }, 3000);
+            
+        } catch (error) {
+            // Error handling
+            this.classList.remove('downloading');
+            this.innerHTML = originalHTML;
+            showNotification(`Lỗi khi tải ${toolName}. Vui lòng thử lại!`, 'error');
+            console.error('Download error:', error);
         }
     });
-});
-
-// Animate elements on scroll
-const observerOptions = {
-    threshold: 0.1,
-    rootMargin: '0px 0px -50px 0px'
-};
-
-const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            entry.target.style.opacity = '1';
-            entry.target.style.transform = 'translateY(0)';
-        }
-    });
-}, observerOptions);
-
-// Observe all sections and cards
-document.querySelectorAll('section, .skill-card, .project-card, .tool-item').forEach(el => {
-    el.style.opacity = '0';
-    el.style.transform = 'translateY(20px)';
-    el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-    observer.observe(el);
-});
-
-// Download CV functionality
-document.getElementById('downloadCV').addEventListener('click', (e) => {
-    e.preventDefault();
-    
-    // Show notification
-    showNotification('Đang tải CV... (Demo)', 'success');
-    
-    // In a real application, you would trigger actual download here
-    // For demo purposes, we'll just show a message
-    setTimeout(() => {
-        showNotification('CV đã được tải xuống!', 'success');
-    }, 1500);
-});
-
-// Download tool buttons
-document.querySelectorAll('.btn-download, .btn-tool-download').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        const toolName = btn.getAttribute('data-tool') || 'tool';
-        
-        showNotification(`Đang tải ${toolName}... (Demo)`, 'info');
-        
-        // Simulate download
-        setTimeout(() => {
-            showNotification(`${toolName} đã được tải xuống!`, 'success');
-        }, 1500);
-    });
-});
-
-// Download links in project overlay
-document.querySelectorAll('.download-tool').forEach(link => {
-    link.addEventListener('click', (e) => {
-        e.preventDefault();
-        const toolName = link.getAttribute('data-tool') || 'tool';
-        
-        showNotification(`Đang tải ${toolName}... (Demo)`, 'info');
-        
-        setTimeout(() => {
-            showNotification(`${toolName} đã được tải xuống!`, 'success');
-        }, 1500);
-    });
-});
-
-// Contact form submission
-document.getElementById('contactForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    
-    // Get form data
-    const formData = new FormData(e.target);
-    
-    // Show loading notification
-    showNotification('Đang gửi tin nhắn...', 'info');
-    
-    // Simulate form submission
-    setTimeout(() => {
-        showNotification('Tin nhắn đã được gửi thành công!', 'success');
-        e.target.reset();
-    }, 1500);
 });
 
 // Notification system
 function showNotification(message, type = 'info') {
-    // Remove existing notifications
-    const existingNotification = document.querySelector('.notification');
-    if (existingNotification) {
-        existingNotification.remove();
-    }
+    const container = document.getElementById('notification-container');
     
     // Create notification element
     const notification = document.createElement('div');
     notification.className = `notification ${type}`;
+    
+    // Set icon based on type
+    const icons = {
+        success: 'fa-check-circle',
+        error: 'fa-exclamation-circle',
+        warning: 'fa-exclamation-triangle',
+        info: 'fa-info-circle'
+    };
+    
     notification.innerHTML = `
-        <i class="fas fa-${getIconForType(type)}"></i>
+        <i class="fas ${icons[type] || icons.info}"></i>
         <span>${message}</span>
     `;
     
-    // Add styles
-    notification.style.cssText = `
-        position: fixed;
-        top: 100px;
-        right: 20px;
-        background: ${getColorForType(type)};
-        color: white;
-        padding: 1rem 1.5rem;
-        border-radius: 10px;
-        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        z-index: 10000;
-        animation: slideInRight 0.3s ease;
-        font-weight: 500;
-    `;
+    // Add to container
+    container.appendChild(notification);
     
-    document.body.appendChild(notification);
-    
-    // Remove after 3 seconds
+    // Auto remove after 4 seconds
     setTimeout(() => {
-        notification.style.animation = 'slideOutRight 0.3s ease';
+        notification.classList.add('hide');
         setTimeout(() => {
             notification.remove();
         }, 300);
-    }, 3000);
+    }, 4000);
 }
 
-function getIconForType(type) {
-    const icons = {
-        success: 'check-circle',
-        error: 'exclamation-circle',
-        warning: 'exclamation-triangle',
-        info: 'info-circle'
+// Add hover effect sound (optional)
+const toolCards = document.querySelectorAll('.tool-card');
+toolCards.forEach(card => {
+    card.addEventListener('mouseenter', function() {
+        this.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+    });
+});
+
+// Smooth scroll polyfill for older browsers
+if (!('scrollBehavior' in document.documentElement.style)) {
+    const smoothScroll = (target) => {
+        const targetPosition = target.offsetTop;
+        const startPosition = window.pageYOffset;
+        const distance = targetPosition - startPosition;
+        const duration = 1000;
+        let start = null;
+        
+        const animation = (currentTime) => {
+            if (start === null) start = currentTime;
+            const timeElapsed = currentTime - start;
+            const run = ease(timeElapsed, startPosition, distance, duration);
+            window.scrollTo(0, run);
+            if (timeElapsed < duration) requestAnimationFrame(animation);
+        };
+        
+        const ease = (t, b, c, d) => {
+            t /= d / 2;
+            if (t < 1) return c / 2 * t * t + b;
+            t--;
+            return -c / 2 * (t * (t - 2) - 1) + b;
+        };
+        
+        requestAnimationFrame(animation);
     };
-    return icons[type] || 'info-circle';
 }
 
-function getColorForType(type) {
-    const colors = {
-        success: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-        error: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
-        warning: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-        info: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)'
-    };
-    return colors[type] || colors.info;
-}
+// Easter egg: Konami code
+let konamiCode = [];
+const konamiPattern = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 
-// Add notification animation styles
-const style = document.createElement('style');
-style.textContent = `
-    @keyframes slideInRight {
-        from {
-            transform: translateX(400px);
-            opacity: 0;
-        }
-        to {
-            transform: translateX(0);
-            opacity: 1;
-        }
-    }
+document.addEventListener('keydown', (e) => {
+    konamiCode.push(e.key);
+    konamiCode = konamiCode.slice(-konamiPattern.length);
     
-    @keyframes slideOutRight {
-        from {
-            transform: translateX(0);
+    if (konamiCode.join(',') === konamiPattern.join(',')) {
+        showNotification('🎮 Konami Code activated! You are awesome!', 'success');
+        document.body.style.animation = 'rainbow 2s ease infinite';
+        
+        setTimeout(() => {
+            document.body.style.animation = '';
+        }, 5000);
+    }
+});
+
+// Add rainbow animation
+const rainbowStyle = document.createElement('style');
+rainbowStyle.textContent = `
+    @keyframes rainbow {
+        0% { filter: hue-rotate(0deg); }
+        100% { filter: hue-rotate(360deg); }
+    }
+`;
+document.head.appendChild(rainbowStyle);
+
+// Console greeting
+console.log('%c🛠️ Professional Tools Collection', 'font-size: 24px; color: #6366f1; font-weight: bold; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);');
+console.log('%c✨ Welcome Developer!', 'font-size: 16px; color: #8b5cf6; font-weight: bold;');
+console.log('%cĐây là trang tools chuyên nghiệp. Tất cả tools đều miễn phí và an toàn!', 'font-size: 12px; color: #ec4899;');
+console.log('%c🔗 GitHub: https://github.com', 'font-size: 12px; color: #cbd5e1;');
+
+// Performance monitoring
+window.addEventListener('load', () => {
+    const loadTime = performance.now();
+    console.log(`⚡ Page loaded in ${loadTime.toFixed(2)}ms`);
+    
+    if (loadTime > 3000) {
+        console.warn('⚠️ Page load time is slow. Consider optimization.');
+    } else {
+        console.log('✅ Page load time is excellent!');
+    }
+});
+
+// Add particle effect on click (optional visual enhancement)
+document.addEventListener('click', (e) => {
+    const particle = document.createElement('div');
+    particle.style.cssText = `
+        position: fixed;
+        width: 6px;
+        height: 6px;
+        background: linear-gradient(135deg, #6366f1, #ec4899);
+        border-radius: 50%;
+        pointer-events: none;
+        left: ${e.clientX}px;
+        top: ${e.clientY}px;
+        animation: particle-fade 0.8s ease-out forwards;
+        z-index: 9999;
+    `;
+    
+    document.body.appendChild(particle);
+    
+    setTimeout(() => particle.remove(), 800);
+});
+
+// Add particle animation
+const particleStyle = document.createElement('style');
+particleStyle.textContent = `
+    @keyframes particle-fade {
+        0% {
+            transform: translate(0, 0) scale(1);
             opacity: 1;
         }
-        to {
-            transform: translateX(400px);
+        100% {
+            transform: translate(${Math.random() * 100 - 50}px, ${Math.random() * 100 - 50}px) scale(0);
             opacity: 0;
         }
     }
 `;
-document.head.appendChild(style);
+document.head.appendChild(particleStyle);
 
-// Typing effect for hero title (optional enhancement)
-const heroTitle = document.querySelector('.hero-title');
-if (heroTitle) {
-    const text = heroTitle.innerHTML;
-    heroTitle.innerHTML = '';
-    let i = 0;
-    
-    function typeWriter() {
-        if (i < text.length) {
-            heroTitle.innerHTML += text.charAt(i);
-            i++;
-            setTimeout(typeWriter, 50);
-        }
+// Track download statistics (could be extended to send to analytics)
+let downloadStats = JSON.parse(localStorage.getItem('downloadStats') || '{}');
+
+function trackDownload(toolName) {
+    if (!downloadStats[toolName]) {
+        downloadStats[toolName] = 0;
     }
-    
-    // Uncomment to enable typing effect
-    // setTimeout(typeWriter, 500);
+    downloadStats[toolName]++;
+    localStorage.setItem('downloadStats', JSON.stringify(downloadStats));
+    console.log('📊 Download Stats:', downloadStats);
 }
 
-// Parallax effect for hero section
-window.addEventListener('scroll', () => {
-    const scrolled = window.pageYOffset;
-    const hero = document.querySelector('.hero');
-    
-    if (hero && scrolled < window.innerHeight) {
-        hero.style.transform = `translateY(${scrolled * 0.5}px)`;
-    }
-});
-
-// Counter animation for stats
-const stats = document.querySelectorAll('.stat-item h4');
-stats.forEach(stat => {
-    const target = parseInt(stat.textContent);
-    let current = 0;
-    const increment = target / 50;
-    
-    const updateCounter = () => {
-        if (current < target) {
-            current += increment;
-            stat.textContent = Math.ceil(current) + '+';
-            setTimeout(updateCounter, 30);
-        } else {
-            stat.textContent = target + '+';
-        }
-    };
-    
-    // Start counter when element is visible
-    const counterObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                updateCounter();
-                counterObserver.unobserve(entry.target);
-            }
-        });
-    }, { threshold: 0.5 });
-    
-    counterObserver.observe(stat);
-});
-
-// Skill progress bar animation
-const skillBars = document.querySelectorAll('.skill-progress');
-const skillObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            entry.target.style.width = entry.target.getAttribute('style').match(/width:\s*(\d+%)/)[1];
-            skillObserver.unobserve(entry.target);
-        }
+// Update download buttons with tracking
+downloadButtons.forEach(button => {
+    const originalClick = button.onclick;
+    button.addEventListener('click', function() {
+        const toolName = this.getAttribute('data-name');
+        trackDownload(toolName);
     });
-}, { threshold: 0.5 });
-
-skillBars.forEach(bar => {
-    const width = bar.style.width;
-    bar.style.width = '0';
-    setTimeout(() => {
-        bar.style.transition = 'width 1.5s ease-in-out';
-    }, 100);
-    skillObserver.observe(bar);
 });
 
-// Cursor trail effect (optional)
-let cursorTrail = [];
-const trailLength = 10;
-
-document.addEventListener('mousemove', (e) => {
-    cursorTrail.push({ x: e.clientX, y: e.clientY });
+// Add keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+    // Ctrl/Cmd + K to focus search (if you add search later)
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        showNotification('🔍 Search feature coming soon!', 'info');
+    }
     
-    if (cursorTrail.length > trailLength) {
-        cursorTrail.shift();
+    // Ctrl/Cmd + D to download featured tool
+    if ((e.ctrlKey || e.metaKey) && e.key === 'd') {
+        e.preventDefault();
+        const featuredButton = document.querySelector('.tool-card .btn-download');
+        if (featuredButton) {
+            featuredButton.click();
+        }
     }
 });
 
-// Console easter egg
-console.log('%c👋 Xin chào Developer!', 'font-size: 20px; color: #6366f1; font-weight: bold;');
-console.log('%cBạn đang xem source code của tôi à? 🕵️', 'font-size: 14px; color: #8b5cf6;');
-console.log('%cHãy liên hệ với tôi nếu bạn có dự án thú vị! 🚀', 'font-size: 14px; color: #ec4899;');
+// Dark/Light mode toggle preparation (for future enhancement)
+const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+console.log(`🌙 User prefers ${prefersDark.matches ? 'dark' : 'light'} mode`);
 
-// Log page load time
-window.addEventListener('load', () => {
-    const loadTime = performance.now();
-    console.log(`⚡ Trang đã tải xong trong ${loadTime.toFixed(2)}ms`);
-});
-
+// Log loaded
+console.log('✅ All scripts loaded successfully!');
